@@ -19,3 +19,13 @@ This application requires Python along with the following libraries:
 2. Start the local Flask server by running:
    ```bash
    python app.py
+
+## Day 05: Business Logic Unit Testing (Assignment 5)
+
+As part of Assignment 5, this project includes an automated testing suite (`test_PTS_constructs.py`) built with Python's standard `unittest` library. These 4 tests isolate and verify the core biophysical math engine (`calculate_construct`) independently of the Flask web server or CSV file handling. 
+
+The test suite validates:
+* **Construct Assembly**: Ensures the `-[PTS]-` placeholder is correctly replaced by the target sequence and returns the proper data structure.
+* **Missing Placeholder Handling**: Verifies the code safely traps formatting mistakes by raising a strict `ValueError` if the scaffold string is missing the required placeholder.
+* **Empty Sequence Handling**: Verifies the code stops and raises a `ValueError` if an empty PTS string is provided, preventing broken calculations from crashing the server.
+* **Numerical Accuracy**: Mathematically proves the calculator's outputs against known ground-truth biophysical values for the PTS1 construct (Extinction Coefficient, Dalton weight, and molar concentrations).
