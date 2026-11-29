@@ -9,16 +9,36 @@ This project converts the structural biology business logic from Day 3 into an i
 * **`templates/`**: Contains `index.html` (the upload interface) and `results.html` (the dynamically generated data table).
 
 ## Requirements
-This application requires Python along with the following libraries:
-* Flask
-* pandas
-* biopython
+This application requires Python and the packages listed in
+[`requirements.txt`](requirements.txt).
+
+## Installation
+Open a terminal in the `day04` directory and install the dependencies with:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Alternatively, install the packages directly:
+
+```bash
+python -m pip install flask pandas biopython
+```
 
 ## How to Run the Application
-1. Open a terminal in the `day04` directory.
-2. Start the local Flask server by running:
-   ```bash
-   python app.py
+From the `day04` directory, start the local Flask server:
+
+```bash
+python app.py
+```
+
+## Run the Unit Tests
+From the `day04` directory, run the unit tests with Python's standard
+`unittest` runner:
+
+```bash
+python -m unittest -v test_PTS_constructs.py
+```
 
 ## Day 05: Business Logic Unit Testing (Assignment 5)
 
