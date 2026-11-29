@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PTS Construct Concentration Calculator</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #172033;
+            --muted: #64748b;
+            --brand: #4f46e5;
+            --brand-dark: #4338ca;
+            --line: #e2e8f0;
+            --surface: rgba(255, 255, 255, 0.96);
+            --danger: #b91c1c;
+            --danger-bg: #fef2f2;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 32px 16px;
+            color: var(--ink);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(circle at 15% 15%, #dbeafe 0, transparent 30%),
+                radial-gradient(circle at 85% 85%, #ede9fe 0, transparent 32%),
+                #f8fafc;
+        }
+        .card {
+            width: min(680px, 100%);
+            padding: clamp(24px, 5vw, 42px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 20px;
+            background: var(--surface);
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+        }
+        h1 {
+            margin: 0 0 8px;
+            font-size: clamp(1.65rem, 4vw, 2.25rem);
+            line-height: 1.15;
+            letter-spacing: -0.03em;
+        }
+        .subtitle {
+            margin: 0 0 28px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+        .error {
+            margin: 0 0 20px;
+            padding: 13px 15px;
+            border: 1px solid #fecaca;
+            border-left: 4px solid var(--danger);
+            border-radius: 10px;
+            color: var(--danger);
+            background: var(--danger-bg);
+        }
+        .field { margin-bottom: 18px; }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 700;
+            font-size: 0.92rem;
+        }
+        input[type="text"], input[type="number"], input[type="file"] {
+            width: 100%;
+            min-height: 46px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #fff;
+            color: var(--ink);
+            padding: 10px 12px;
+            font: inherit;
+        }
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            resize: vertical;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #fff;
+            color: var(--ink);
+            padding: 12px;
+            font: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        .construct-table-wrap {
+            overflow-x: auto;
+            margin-bottom: 12px;
+        }
+        .construct-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+            min-width: 620px;
+        }
+        .construct-table th {
+            padding: 0 6px 4px;
+            color: #475569;
+            font-size: 0.82rem;
+            text-align: left;
+        }
+        .construct-table td {
+            padding: 0 6px;
+        }
+        .construct-table input {
+            width: 100%;
+        }
+        .remove-row {
+            min-height: 44px;
+            padding: 8px 10px;
+            color: #b91c1c;
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+        }
+        .remove-row:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+        input:focus {
+            outline: 3px solid rgba(79, 70, 229, 0.15);
+            border-color: var(--brand);
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        button, .secondary-button {
+            min-height: 44px;
+            border: 0;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font: inherit;
+            font-weight: 750;
+            cursor: pointer;
+        }
+        button[type="submit"], .primary-button {
+            color: #fff;
+            background: var(--brand);
+            box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22);
+        }
+        button[type="submit"]:hover, .primary-button:hover { background: var(--brand-dark); }
+        .secondary-button {
+            color: #334155;
+            background: #f1f5f9;
+            border: 1px solid var(--line);
+        }
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 28px 0;
+            color: var(--muted);
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .divider::before, .divider::after {
+            content: "";
+            height: 1px;
+            flex: 1;
+            background: var(--line);
+        }
+        .upload-form { margin: 0; }
+        @media (max-width: 520px) {
+            .actions button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <h1>PTS Construct Concentration Calculator</h1>
+        <p class="subtitle">Enter a PTS sequence to calculate its construct concentration, or upload a CSV containing construct and scaffold tables.</p>
+
+        {% if error %}
+        <p class="error" role="alert"><strong>{{ error_title or "Calculation failed" }}:</strong> {{ error }}</p>
+        {% endif %}
+
+        <form action="{{ url_for('calculate') }}" method="post">
+            <div class="construct-table-wrap">
+                <table class="construct-table" id="construct-table">
+                    <thead>
+                        <tr>
+                            <th>Construct Name <span>(optional)</span></th>
+                            <th>PTS Sequence</th>
+                            <th>OD280</th>
+                            <th>Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody id="construct-rows">
+                        <tr class="construct-row">
+                            <td>
+                                <input name="construct_name" type="text"
+                                       placeholder="e.g. PTS1">
+                            </td>
+                            <td>
+                                <input name="pts_sequence" type="text"
+                                       placeholder="e.g. TPTPTPTPTPTPTP" required>
+                            </td>
+                            <td>
+                                <input name="absorbance" type="number"
+                                       min="0" step="any" placeholder="e.g. 0.85" required>
+                            </td>
+                            <td>
+                                <button type="button" class="remove-row">Remove</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="actions">
+                <button type="submit" class="primary-button">Calculate</button>
+                <button type="button" class="secondary-button" id="load-example">Load Example</button>
+                <button type="button" class="secondary-button" id="add-construct">+ Add Construct</button>
+            </div>
+        </form>
+
+        <div class="divider"><span>or upload CSV</span></div>
+
+        <form class="upload-form" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+            <div class="field">
+                <label for="file">CSV file</label>
+                <input id="file" name="file" type="file" accept=".csv,text/csv" required>
+            </div>
+            <button type="submit">Calculate from CSV</button>
+        </form>
+    </main>
+
+    <script>
+        const constructRows = document.getElementById("construct-rows");
+
+        function updateRemoveButtons() {
+            const rows = constructRows.querySelectorAll(".construct-row");
+            rows.forEach(function (row) {
+                const removeButton = row.querySelector(".remove-row");
+                removeButton.disabled = rows.length === 1;
+            });
+        }
+
+        function addConstructRow(values) {
+            const row = document.createElement("tr");
+            row.className = "construct-row";
+            row.innerHTML = `
+                <td><input name="construct_name" type="text"
+                           placeholder="e.g. PTS1" value="${values ? values.name : ""}"></td>
+                <td><input name="pts_sequence" type="text"
+                           placeholder="e.g. TPTPTPTPTPTPTP"
+                           value="${values ? values.sequence : ""}" required></td>
+                <td><input name="absorbance" type="number"
+                           min="0" step="any" placeholder="e.g. 0.85"
+                           value="${values ? values.absorbance : ""}" required></td>
+                <td><button type="button" class="remove-row">Remove</button></td>`;
+            constructRows.appendChild(row);
+            updateRemoveButtons();
+        }
+
+        document.getElementById("add-construct").addEventListener("click", function () {
+            addConstructRow();
+        });
+
+        constructRows.addEventListener("click", function (event) {
+            if (!event.target.classList.contains("remove-row")) return;
+            const rows = constructRows.querySelectorAll(".construct-row");
+            if (rows.length <= 1) return;
+            event.target.closest(".construct-row").remove();
+            updateRemoveButtons();
+        });
+
+        document.getElementById("load-example").addEventListener("click", function () {
+            constructRows.replaceChildren();
+            addConstructRow({
+                name: "PTS1",
+                sequence: "TPTPTPTPTPTPTP",
+                absorbance: "0.85"
+            });
+            addConstructRow({
+                name: "PTS2",
+                sequence: "PTTTPTTTPTTTPTTT",
+                absorbance: "0.60"
+            });
+        });
+
+        updateRemoveButtons();
+    </script>
+</body>
+</html>

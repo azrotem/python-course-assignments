@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PTS Construct Concentrations</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #172033;
+            --muted: #64748b;
+            --brand: #4f46e5;
+            --brand-dark: #4338ca;
+            --line: #e2e8f0;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 32px 16px;
+            color: var(--ink);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(circle at 15% 15%, #dbeafe 0, transparent 30%),
+                radial-gradient(circle at 85% 85%, #ede9fe 0, transparent 32%),
+                #f8fafc;
+        }
+        .card {
+            width: min(1100px, 100%);
+            padding: clamp(24px, 5vw, 42px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+        }
+        h1 {
+            margin: 0 0 22px;
+            font-size: clamp(1.65rem, 4vw, 2.25rem);
+            letter-spacing: -0.03em;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+        }
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            font-size: 0.92rem;
+        }
+        .results-table th {
+            padding: 12px 14px;
+            color: #475569;
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+            white-space: nowrap;
+        }
+        .results-table td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #edf2f7;
+        }
+        .results-table tr:last-child td { border-bottom: 0; }
+        .results-table tbody tr:hover td { background: #fafaff; }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button, a.button {
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 10px 16px;
+            color: #334155;
+            background: #f8fafc;
+            text-decoration: none;
+            font: inherit;
+            font-weight: 750;
+            cursor: pointer;
+        }
+        button.primary { color: #fff; background: var(--brand); border-color: var(--brand); }
+        button:hover, a.button:hover { border-color: #c7d2fe; background: #eef2ff; }
+        button.primary:hover { background: var(--brand-dark); }
+        #copy-status {
+            min-height: 20px;
+            margin: 10px 0 0;
+            color: #15803d;
+            font-weight: 700;
+        }
+        .dilution-section {
+            margin-top: 26px;
+            padding-top: 22px;
+            border-top: 1px solid var(--line);
+        }
+        .dilution-section h2 {
+            margin: 0 0 14px;
+            font-size: 1.15rem;
+        }
+        .dilution-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .dilution-grid label {
+            display: block;
+            margin-bottom: 7px;
+            color: #475569;
+            font-size: 0.86rem;
+            font-weight: 750;
+        }
+        .dilution-grid input,
+        .dilution-grid select {
+            width: 100%;
+            min-height: 44px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font: inherit;
+            background: #fff;
+        }
+        .dilution-output {
+            margin: 14px 0 0;
+            min-height: 24px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 750;
+        }
+        .dilution-output.warning {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+        @media (max-width: 700px) {
+            .dilution-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 520px) {
+            .actions button, .actions a { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <h1>PTS Construct Concentrations</h1>
+        <div class="table-wrap" id="results-table-wrap">
+            {{ table|safe }}
+        </div>
+        <div class="actions">
+            <button type="button" class="primary" id="copy-results">Copy Results</button>
+            <button type="button" id="download-csv">Download CSV</button>
+            <a class="button" href="{{ url_for('homepage') }}">Calculate another</a>
+        </div>
+        <p id="copy-status" role="status" aria-live="polite"></p>
+        <section class="dilution-section" aria-labelledby="dilution-title">
+            <h2 id="dilution-title">Dilution Calculator</h2>
+            <div class="dilution-grid">
+                <div>
+                    <label for="sample-select">Select Sample</label>
+                    <select id="sample-select">
+                        {% if constructs %}
+                        {% for construct in constructs %}
+                        <option value="{{ loop.index0 }}">
+                            {{ construct.name }} ({{ "%.1f"|format(construct.stock_concentration) }} µM)
+                        </option>
+                        {% endfor %}
+                        {% else %}
+                        <option value="">No samples available</option>
+                        {% endif %}
+                    </select>
+                </div>
+                <div>
+                    <label for="stock-concentration">Stock concentration (µM)</label>
+                    <input id="stock-concentration" type="number" min="0" step="any" readonly>
+                </div>
+                <div>
+                    <label for="target-concentration">Target concentration (µM)</label>
+                    <input id="target-concentration" type="number" min="0" step="any" placeholder="e.g. 5">
+                </div>
+                <div>
+                    <label for="final-volume">Final volume (µL)</label>
+                    <input id="final-volume" type="number" min="0" step="any" placeholder="e.g. 100">
+                </div>
+            </div>
+            <div class="actions">
+                <button type="button" class="primary" id="calculate-dilution">Calculate Dilution</button>
+            </div>
+            <p class="dilution-output" id="dilution-output" role="status" aria-live="polite"></p>
+        </section>
+        <script id="csv-data" type="application/json">{{ csv_data|tojson }}</script>
+        <script id="constructs-data" type="application/json">{{ constructs|default([])|tojson }}</script>
+    </main>
+
+    <script>
+        const csvData = JSON.parse(
+            document.getElementById("csv-data").textContent
+        );
+        const constructs = JSON.parse(
+            document.getElementById("constructs-data").textContent
+        );
+
+        document.getElementById("copy-results").addEventListener("click", async function () {
+            const table = document.querySelector(".results-table");
+            const text = table ? table.innerText : "";
+            const status = document.getElementById("copy-status");
+            try {
+                await navigator.clipboard.writeText(text);
+                status.textContent = "Copied!";
+                setTimeout(function () { status.textContent = ""; }, 1800);
+            } catch (error) {
+                status.style.color = "#b91c1c";
+                status.textContent = "Copy failed. Please select the table manually.";
+            }
+        });
+
+        document.getElementById("download-csv").addEventListener("click", function () {
+            const blob = new Blob([csvData], { type: "text/csv;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "pts_construct_results.csv";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        });
+
+        const stockInput = document.getElementById("stock-concentration");
+        const sampleSelect = document.getElementById("sample-select");
+
+        function setSelectedStock() {
+            if (!constructs.length) {
+                stockInput.value = "";
+                return;
+            }
+            const selected = constructs[Number(sampleSelect.value) || 0];
+            if (selected) {
+                stockInput.value = selected.stock_concentration;
+            }
+        }
+
+        sampleSelect.addEventListener("change", setSelectedStock);
+        setSelectedStock();
+
+        document.getElementById("calculate-dilution").addEventListener("click", function () {
+            const stock = Number(stockInput.value);
+            const target = Number(document.getElementById("target-concentration").value);
+            const finalVolume = Number(document.getElementById("final-volume").value);
+            const output = document.getElementById("dilution-output");
+            output.classList.remove("warning");
+            const selected = constructs[Number(sampleSelect.value) || 0];
+            const sampleName = selected ? selected.name : "Selected sample";
+
+            if (!Number.isFinite(stock) || stock <= 0) {
+                output.classList.add("warning");
+                output.textContent = "Warning: enter a valid stock concentration greater than zero.";
+                return;
+            }
+            if (!Number.isFinite(target) || target < 0) {
+                output.classList.add("warning");
+                output.textContent = "Warning: enter a valid target concentration.";
+                return;
+            }
+            if (!Number.isFinite(finalVolume) || finalVolume <= 0) {
+                output.classList.add("warning");
+                output.textContent = "Warning: enter a valid final volume greater than zero.";
+                return;
+            }
+            if (target > stock) {
+                output.classList.add("warning");
+                output.textContent =
+                    "Warning: target concentration exceeds stock concentration. The stock cannot be diluted to reach this target.";
+                return;
+            }
+
+            const stockVolume = target * finalVolume / stock;
+            const bufferVolume = finalVolume - stockVolume;
+            output.textContent =
+                `For ${sampleName}: mix ${stockVolume.toFixed(2)} µL stock + ` +
+                `${bufferVolume.toFixed(2)} µL buffer.`;
+        });
+    </script>
+</body>
+</html>
